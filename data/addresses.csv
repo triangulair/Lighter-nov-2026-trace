@@ -1,0 +1,46 @@
+chain,address,account_type,role,notes,breadcrumbs_action
+ethereum,0x3B4D794a66304F130a4Db8F2551B0070dfCf5ca7,CONTRACT,protocol_source,ZkLighter Proxy (collateral & withdrawals),import_breadcrumbs
+ethereum,0xa464DA0B43f80EE3FfC4795cbbFC78472b5c81A1,CONTRACT,protocol_governance,Lighter Governance Proxy (EmergencyPause),reference_only
+ethereum,0x94da8A995D0D82Ef0fE7E509C6D76c22603B6f67,CONTRACT,protocol_governance,Lighter UpgradeGatekeeper (ProxyAdmin),reference_only
+ethereum,0x97A90Ec950B6BCd9B190b566525B2Bb92A2C03a2,CONTRACT,protocol_governance,Lighter Security Council SafeProxy,reference_only
+ethereum,0x26Bb4084573e27CF57394593A0c95FF0cd14dd16,EOA,protocol_guardian,Lighter emergencyGuardian (tier=1 pause),reference_only
+ethereum,0x3896449AFb8a6D07a7Dd3E7e1cDF4810112EA47a,EOA,protocol_guardian,Lighter pauseGuardian (tier=0 pause),reference_only
+ethereum,0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48,CONTRACT,token_canonical,"USDC (Circle, 6 decimals)",whitelist_asset
+ethereum,0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2,CONTRACT,token_canonical,WETH9 (18 decimals),whitelist_asset
+ethereum,0x9008D19f58AAbD9eD0D60971565AA8510560ab41,CONTRACT,dex_settlement,CoW Protocol GPv2Settlement,import_label_protocol
+ethereum,0xC92E8bdf79f0507f65a392b0ab4667716BFE0110,CONTRACT,dex_relayer,CoW Protocol GPv2VaultRelayer (EIP-2612 spender),reference_only
+ethereum,0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE,CONTRACT,bridge_router,LI.FI Diamond (LayerSwap -> Arbitrum 42161),import_label_protocol
+ethereum,0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146,CONTRACT,bridge_router,THORChain_Router (depositWithExpiry),import_label_protocol
+ethereum,0xe3985E6b61b814F7Cdb188766562ba71b446B46d,CONTRACT,bridge_router,MAYAChain_Router (depositWithExpiry),import_label_protocol
+ethereum,0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b,CONTRACT,privacy_mixer,TornadoRouter (10 ETH deposit),import_label_protocol
+ethereum,0xb92fe925DC43a0ECdE6c8b1a2709c170Ec4fFf4f,CONTRACT,bridge_router,RelayRouterV3 (pre-exploit routing of 10200 USDC into ZkLighter Proxy),reference_only
+ethereum,0xCcC88a9d1B4ED6b0EABA998850414b24f1c315bE,CONTRACT,bridge_router,RelayApprovalProxyV3 (transferAndMulticall entrypoint for 10200 USDC into RelayRouterV3),reference_only
+ethereum,0xb3fffca23d4444eE73349825ACD84f7b5020e387,EOA,attacker_primary,Primary attacker wallet (10.39M USDC exit),import_breadcrumbs
+ethereum,0xAe06669dfd3e932476F00ea49fCE82E5E63f83Bf,EOA,third_party_gas_service,Shared automated gas dispenser (13296 txs; funded 14 wallets + 0xD355 -> 0x1132cd; excluded from attacker balances),import_label_protocol
+ethereum,0x63d09D9bD23C3Ed507771DB8Bdd65bF557fe968C,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #01 -> Arbitrum/Hyperliquid (551.81 XMR1 held),import_breadcrumbs
+ethereum,0x5C239E7607975be5Cf44EC71d2cF1c66d878F746,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #02 -> Arbitrum/Hyperliquid (558.89 XMR1 held),import_breadcrumbs
+ethereum,0x8b3A5786d4503fAEFfa78e30C31A57bFDA93B121,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #03 -> Arbitrum/Hyperliquid (555.06 XMR1 held),import_breadcrumbs
+ethereum,0xD8427872A4E9DDf00eE07f02C644447aa6b99926,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #04 -> Arbitrum/Hyperliquid (556.73 XMR1 held),import_breadcrumbs
+ethereum,0xd1fd67c883466947E1f7Dbf06f284Cb2785b8c77,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #05 -> Arbitrum/Hyperliquid (556.17 XMR1 held),import_breadcrumbs
+ethereum,0x26F3CC7D0C4Fa5566f33CDbF8569b96f11CFc74e,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #06 -> Arbitrum/Hyperliquid (553.67 XMR1 held),import_breadcrumbs
+ethereum,0xb57c2A0A4B20D7Ec73395dC23fe182E9E6830aB1,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #07 -> Arbitrum/Hyperliquid (566.81 XMR1 held),import_breadcrumbs
+ethereum,0xeD762776FAa72631083f02B0dC91593426634c14,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #08 -> Arbitrum/Hyperliquid (560.76 XMR1 held),import_breadcrumbs
+ethereum,0x5f75b9A476d0012FFBb0aF69bf43dDd03bEB8bCd,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #09 -> Arbitrum/Hyperliquid (563.17 XMR1 held),import_breadcrumbs
+ethereum,0x2e10f4D519e3414FDF7a9BAabDC396219276ddB4,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #10 -> Arbitrum/Hyperliquid (560.34 XMR1 held),import_breadcrumbs
+ethereum,0xb90F1Af1fBe8c87e867bE6966348309bf9fAD8Cd,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #11 -> Arbitrum/Hyperliquid (559.68 XMR1 held),import_breadcrumbs
+ethereum,0x64F909336976236D88cd2684c1Ea3D59B57bb6dB,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #12 -> Arbitrum/Hyperliquid (557.31 XMR1 held),import_breadcrumbs
+ethereum,0x3cf028769e0990c8F4c0618dCe206a06CFb102Fe,EOA,attacker_returned,Secondary 160 ETH wallet #13 (returned 160 ETH to 0xb3fff),import_breadcrumbs
+ethereum,0xf069C0ABA66CE3Ae3614E8653A8E154dDC20d6b1,EOA,attacker_returned,Secondary 160 ETH wallet #14 (returned 160 ETH to 0xb3fff),import_breadcrumbs
+ethereum,0x1CDe1Ae1114C01Ce42c099c927D65e92BB0218A1,EOA,attacker_split,Secondary 120 ETH wallet #15 (Tornado/THORChain/dormant),import_breadcrumbs
+ethereum,0x4a9c80e8e80F8ea5920f3E8b74F10651C5aCBC22,EOA,attacker_passthrough,Secondary 160 ETH pass-through wallet #16 (-> THORChain Asgard vault),import_breadcrumbs
+ethereum,0x859ab9aaD3Cc471dBD4b01793D1D5Df4dD7a5a55,EOA,attacker_balance_held,Secondary 50.01 ETH wallet #17 (holds 50.009969 ETH as of 2026-12-08),import_breadcrumbs
+ethereum,0x79fbfcB5fdf6E08fF93B199b4a72b930E9f65555,EOA,attacker_balance_held,Secondary 10 ETH wallet #18 (holds 9.996752 ETH as of 2026-12-08),import_breadcrumbs
+ethereum,0x46F3FB8c14006268d153B18000495C8eE858E94b,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
+ethereum,0x51649Cf810ea9F1F61165044b7149070C67f79c8,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
+ethereum,0xf577a1669EafCA8C4de5226d7e28C1A41F7d4D57,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
+ethereum,0x7D715394d03c70675bc9309ca2D877479E6AE156,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
+ethereum,0x6b190A34Ca599a28402Dd64374679Ced13810a3E,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
+ethereum,0xFD03AbCAdaF3F930fA4E37Eb2f6ea3A44a41b7F0,EOA,pre_exploit_usdc_source,Sent 10525.840384 USDC to 0xb3fff at 08:45:47Z (pre-exploit),reference_only
+ethereum,0x1132cd0821E1A27b9B84DBef585b8F2C05CCf62e,EOA,external_counterparty_50eth,"Received 50 ETH from #17, swept to 0xa4B009, refunded 50 ETH via 0x50Bf93 after 8h09",import_label_protocol
+ethereum,0x50Bf934781F63028C5C8ef49C4aFFe19a86D99b6,EOA,third_party_hot_wallet,High-volume third-party hot wallet (106412 txs) returning 50 ETH to 0x1132cd,reference_only
+arbitrum,0x2Df1c51E09aECF9cacB7bc98cB1742757f163dF7,CONTRACT,hyperliquid_bridge2,Hyperliquid Bridge2 deposit recipient on Arbitrum One (3463084.19 USDC across 12 wallets),reference_only
