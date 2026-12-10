@@ -28,7 +28,7 @@ Reproducible on-chain trace of the `10,393,056.789298 USDC` outflow from Lighter
 │   ├── 01_withdrawal_and_cow_swaps.sql
 │   ├── 02_eth_splits_and_bridge_exits.sql
 │   └── 03_cluster_live_balances.sql
-├── verify_flows.py             # Python 3 stdlib verifier (146 lines), read-only RPC
+├── verify_flows.py             # Python 3 stdlib verifier (zero dependencies), read-only RPC
 └── LICENSE
 ```
 
