@@ -1,4 +1,4 @@
-# Lighter Perps Incident (November 16, 2026): On-Chain Investigation
+# Lighter Perps Incident (November 16, 2026): On-Chain Reconciliation
 
 Reproducible on-chain trace of the `10,393,056.789298 USDC` outflow from Lighter's Ethereum settlement contract (`ZkLighter Proxy`) on November 16, 2026 at `10:11:47 UTC`. Every Ethereum transaction in `data/flows.csv` (receipt status `0x1`, block timestamp, USDC/WETH/ETH transfers, CoW Swap `Trade` events, and cross-chain destination calldata) along with pinned-block ETH, WETH, and USDC balances for the attacker cluster can be re-verified in read-only mode against a public RPC with zero external dependencies.
 
