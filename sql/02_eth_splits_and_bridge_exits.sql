@@ -35,7 +35,9 @@ outbound_txs AS (
         CAST(tx.value AS DECIMAL(38, 0)) / 1e18             AS eth_amount,
         varbinary_substring(tx.data, 1, 4)                  AS method_selector,
         CASE
-            WHEN tx."to" = 0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE THEN 'LI.FI Diamond (LayerSwap -> Arbitrum)'
+            WHEN tx."to" = 0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE
+             AND varbinary_substring(tx.data, 1, 4) = 0xee9e98e0      THEN 'LI.FI Diamond (LayerSwap -> Arbitrum)'
+            WHEN tx."to" = 0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE THEN 'LI.FI Diamond (other selector)'
             WHEN tx."to" = 0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146 THEN 'THORChain_Router (depositWithExpiry)'
             WHEN tx."to" = 0xe3985E6b61b814F7Cdb188766562ba71b446B46d THEN 'MAYAChain_Router (depositWithExpiry)'
             WHEN tx."to" = 0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b THEN 'TornadoRouter (deposit)'
@@ -47,13 +49,14 @@ outbound_txs AS (
                 0x6b190A34Ca599a28402Dd64374679Ced13810a3E
             )                                                         THEN 'THORChain Asgard Vault (direct)'
             WHEN dst.addr IS NOT NULL                                 THEN 'Internal Cluster Split / Return'
-            ELSE 'External Counterparty EOA'
+            ELSE 'External Unclassified Counterparty'
         END                                                 AS destination_category
     FROM ethereum.transactions tx
     INNER JOIN cluster_wallets cw  ON tx."from" = cw.addr
     LEFT  JOIN cluster_wallets dst ON tx."to"   = dst.addr
     WHERE tx.success = true
       AND tx.block_time >= TIMESTAMP '2026-11-16 10:00:00'
+      AND tx.block_number <= 26584399
       AND tx.value > CAST(0 AS UINT256)
 ),
 router_refunds AS (
@@ -77,6 +80,7 @@ router_refunds AS (
       AND tr.success = true
       AND (tr.call_type NOT IN ('delegatecall', 'callcode', 'staticcall') OR tr.call_type IS NULL)
       AND tr.block_time >= TIMESTAMP '2026-11-16 10:00:00'
+      AND tr.block_number <= 26584399
       AND tr.value > CAST(0 AS UINT256)
       AND tr."from" IN (
           0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146,

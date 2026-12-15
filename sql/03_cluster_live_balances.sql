@@ -85,7 +85,7 @@ SELECT
     ROUND(CAST(net_usdc AS DOUBLE) / 1e6, 2)         AS usdc_balance,
     CASE
         WHEN net_wei >= DECIMAL '100000000000000000'
-          OR net_usdc >= DECIMAL '100000000'         THEN 'BALANCE_>=0.1_ETH'
+          OR net_usdc >= DECIMAL '100000000'         THEN 'ACTIVE_>=0.1ETH_OR_100USDC'
         WHEN net_wei > DECIMAL '0'
           OR net_usdc > DECIMAL '0'                  THEN 'DUST_GAS'
         ELSE 'EMPTY'

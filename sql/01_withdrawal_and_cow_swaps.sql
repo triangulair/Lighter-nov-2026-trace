@@ -12,7 +12,8 @@ WITH usdc_legs AS (
         CASE
             WHEN "from" = 0x3B4D794a66304F130a4Db8F2551B0070dfCf5ca7 THEN '1_lighter_withdrawal'
             WHEN "to"   = 0x3B4D794a66304F130a4Db8F2551B0070dfCf5ca7 THEN '1_lighter_redeposit'
-            ELSE '0_pre_exploit_usdc'
+            WHEN evt_block_number < 26426910                         THEN '0_pre_exploit_usdc'
+            ELSE '1_other_usdc_transfer'
         END                                                 AS leg,
         evt_block_time                                      AS block_time,
         evt_block_number                                    AS block_number,
@@ -50,6 +51,10 @@ cow_swaps AS (
       AND block_time <  TIMESTAMP '2026-11-16 12:00:00'
       AND taker = 0xb3fffca23d4444eE73349825ACD84f7b5020e387
       AND token_sold_address IN (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48)
+      AND token_bought_address IN (
+          0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2,
+          0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE
+      )
 )
 SELECT * FROM usdc_legs
 UNION ALL

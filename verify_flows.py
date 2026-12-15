@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Read-only Ethereum RPC verifier for data/flows.csv, calldata, timestamps, and balances."""
 
-import csv, datetime, json, os, re, sys, time, urllib.error, urllib.request
+import argparse, csv, datetime, json, os, re, sys, time, urllib.error, urllib.request
 from decimal import Decimal
 
 RPC_URL = os.environ.get("ETH_RPC_URL", "https://ethereum-rpc.publicnode.com")
 BASE_DIR = os.path.dirname(__file__)
 USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
 WETH = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+ETH_SENTINEL = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+COW_BUY_ETH = {WETH, ETH_SENTINEL}
 COW_SETTLEMENT = "0x9008d19f58aabd9ed0d60971565aa8510560ab41"
+REF_BLOCK = 26584399
+REF_TOTALS = (Decimal("60.124047"), Decimal("0.000000"), Decimal("0.00"))
 THOR_MAYA = {"0xd37bbe5744d730a1d98d8dc97c42f0ca46ad7146", "0xe3985e6b61b814f7cdb188766562ba71b446b46d"}
 LIFI_LAYERSWAP_SIG = "0xee9e98e0"
 DEPOSIT_WITH_EXPIRY_SIG = "0x44bc937b"
@@ -88,17 +92,23 @@ def check_logs(row: dict, logs: list[dict]) -> tuple[bool, Decimal]:
         if not transfer_ok or row["hop"] != "2_cow_swap":
             return transfer_ok, Decimal(0)
         for lg in logs:
-            if lg["address"].lower() == COW_SETTLEMENT and lg["topics"][0].lower() == TRADE_SIG and "0x" + lg["topics"][1][-40:].lower() == frm:
+            if lg["address"].lower() == COW_SETTLEMENT and len(lg.get("topics", [])) >= 2 and lg["topics"][0].lower() == TRADE_SIG and "0x" + lg["topics"][1][-40:].lower() == frm:
                 d = bytes.fromhex(lg["data"][2:])
-                if int.from_bytes(d[64:96], "big") == exp:
+                if len(d) < 128:
+                    continue
+                sell_tok = "0x" + d[12:32].hex()
+                buy_tok = "0x" + d[44:64].hex()
+                if sell_tok == USDC and buy_tok in COW_BUY_ETH and int.from_bytes(d[64:96], "big") == exp:
                     return True, Decimal(int.from_bytes(d[96:128], "big")) / Decimal(10**18)
         return False, Decimal(0)
-    exp = int(Decimal(row["amount"]) * Decimal(10**18))
-    return any(
-        lg["address"].lower() == WETH and len(lg.get("topics", [])) >= 2
-        and lg["topics"][0].lower() == WITHDRAWAL_SIG
-        and "0x" + lg["topics"][1][-40:].lower() == frm and int(lg["data"], 16) == exp for lg in logs
-    ), Decimal(0)
+    if row["asset"] == "WETH":
+        exp = int(Decimal(row["amount"]) * Decimal(10**18))
+        return any(
+            lg["address"].lower() == WETH and len(lg.get("topics", [])) >= 2
+            and lg["topics"][0].lower() == WITHDRAWAL_SIG
+            and "0x" + lg["topics"][1][-40:].lower() == frm and int(lg["data"], 16) == exp for lg in logs
+        ), Decimal(0)
+    return False, Decimal(0)
 
 
 def check_calldata(row: dict, inp: str) -> bool:
@@ -133,6 +143,9 @@ def check_calldata(row: dict, inp: str) -> bool:
 
 def verify_transactions(rows: list[dict]) -> int:
     """Re-verify receipt status, block timestamp, value, ERC-20/Trade logs, and calldata."""
+    if not rows:
+        print("[FAIL] Empty transaction set")
+        return 1
     calls = [{"jsonrpc": "2.0", "id": f"rec:{i}", "method": "eth_getTransactionReceipt", "params": [r["tx_hash"]]} for i, r in enumerate(rows)]
     calls += [{"jsonrpc": "2.0", "id": f"tx:{i}", "method": "eth_getTransactionByHash", "params": [r["tx_hash"]]} for i, r in enumerate(rows) if r["asset"] == "ETH"]
     res = rpc_batch(calls)
@@ -140,13 +153,19 @@ def verify_transactions(rows: list[dict]) -> int:
     blks = rpc_batch([{"jsonrpc": "2.0", "id": b, "method": "eth_getBlockByNumber", "params": [b, False]} for b in blk_hexes])
     ok = fail = 0
     cow_eth = Decimal(0)
+    distinct_txs = len({r["tx_hash"].lower() for r in rows})
     for i, r in enumerate(rows):
         rec = res.get(f"rec:{i}")
         if not rec or rec.get("status") != "0x1":
             print(f"[FAIL] {r['tx_hash']} status={rec.get('status') if rec else None}")
             fail += 1
             continue
-        ts_blk = datetime.datetime.fromtimestamp(int(blks[rec["blockNumber"]]["timestamp"], 16), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        blk = blks.get(rec["blockNumber"])
+        if not blk or "timestamp" not in blk:
+            print(f"[FAIL] {r['tx_hash']} missing block header {rec['blockNumber']}")
+            fail += 1
+            continue
+        ts_blk = datetime.datetime.fromtimestamp(int(blk["timestamp"], 16), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         ts_ok = (ts_blk == r["timestamp_utc"])
         if r["asset"] == "ETH":
             tx = res.get(f"tx:{i}") or {}
@@ -160,25 +179,38 @@ def verify_transactions(rows: list[dict]) -> int:
         fail += int(not matched)
         if not matched:
             print(f"[FAIL] blk={int(rec['blockNumber'],16)} ts={ts_blk} {r['hop']} {r['tx_hash']}")
-    print(f"Verified transactions: {ok}/{len(rows)} OK ({fail} failed) | CoW ETH/WETH (Trade logs): {cow_eth:.6f} ETH")
+    print(f"Verified transactions: {ok}/{len(rows)} OK ({distinct_txs} distinct tx hashes, {fail} failed) | CoW ETH/WETH (Trade logs): {cow_eth:.6f} ETH")
     return fail
 
 
-def check_cluster_balances() -> int:
+def check_cluster_balances(target_block: int | None = None) -> int:
     """Query pinned-block ETH, WETH, and USDC balances for attacker EOAs from addresses.csv."""
     addrs = [r["address"] for r in load_csv("data/addresses.csv") if r["chain"] == "ethereum" and r["role"].startswith("attacker_")]
-    blk_hex = rpc_batch([{"jsonrpc": "2.0", "id": "bn", "method": "eth_blockNumber", "params": []}]).get("bn")
-    if not blk_hex:
-        print("[FAIL] Unable to fetch latest block number from RPC")
+    if not addrs:
+        print("[FAIL] Empty attacker cluster")
         return 1
+    if target_block is not None:
+        blk_hex = hex(target_block)
+    else:
+        blk_hex = rpc_batch([{"jsonrpc": "2.0", "id": "bn", "method": "eth_blockNumber", "params": []}]).get("bn")
+        if not blk_hex:
+            print("[FAIL] Unable to fetch latest block number from RPC")
+            return 1
     calls = []
     for i, a in enumerate(addrs):
         pad = "0x70a08231" + "0" * 24 + a[2:].lower()
         calls.append({"jsonrpc": "2.0", "id": f"e:{i}", "method": "eth_getBalance", "params": [a, blk_hex]})
         calls.append({"jsonrpc": "2.0", "id": f"u:{i}", "method": "eth_call", "params": [{"to": USDC, "data": pad}, blk_hex]})
         calls.append({"jsonrpc": "2.0", "id": f"w:{i}", "method": "eth_call", "params": [{"to": WETH, "data": pad}, blk_hex]})
-    res = rpc_batch(calls)
-    print(f"\nAttacker cluster balances ({len(addrs)} EOAs) at Ethereum block #{int(blk_hex, 16)}:")
+    try:
+        res = rpc_batch(calls)
+    except (urllib.error.HTTPError, RuntimeError) as exc:
+        if target_block is not None:
+            print(f"[FAIL] RPC endpoint rejected historical archive query at block #{target_block} ({exc}). Set ETH_RPC_URL to an archive node, or omit --block for a live head snapshot.")
+            return 1
+        raise
+    mode_note = "historical archive snapshot" if target_block is not None else "live head snapshot; pass --block 26584399 with an archive ETH_RPC_URL for the historical reference"
+    print(f"\nAttacker cluster balances ({len(addrs)} EOAs) at Ethereum block #{int(blk_hex, 16)} ({mode_note}):")
     te = tu = tw = Decimal(0)
     fails = 0
     for i, a in enumerate(addrs):
@@ -189,13 +221,24 @@ def check_cluster_balances() -> int:
             continue
         e, u, w = Decimal(int(raw_e, 16)) / Decimal(10**18), Decimal(int(raw_u, 16)) / Decimal(10**6), Decimal(int(raw_w, 16)) / Decimal(10**18)
         te, tu, tw = te + e, tu + u, tw + w
-        state = "BALANCE_>=0.1_ETH" if (e + w >= Decimal("0.1") or u >= Decimal("100")) else ("DUST_GAS" if e + w + u > 0 else "EMPTY")
+        state = "ACTIVE_>=0.1ETH_OR_100USDC" if (e + w >= Decimal("0.1") or u >= Decimal("100")) else ("DUST_GAS" if e + w + u > 0 else "EMPTY")
         print(f"  {a} | {e:10.6f} ETH | {w:8.4f} WETH | {u:8.2f} USDC | {state}")
-    print(f"Attacker cluster total: {te:.6f} ETH | {tw:.6f} WETH | {tu:.2f} USDC")
+    if fails > 0:
+        print(f"Attacker cluster partial subtotal ({len(addrs) - fails}/{len(addrs)} EOAs): {te:.6f} ETH | {tw:.6f} WETH | {tu:.2f} USDC")
+    else:
+        print(f"Attacker cluster total: {te:.6f} ETH | {tw:.6f} WETH | {tu:.2f} USDC")
+        if target_block == REF_BLOCK:
+            got = (te.quantize(Decimal("0.000001")), tw.quantize(Decimal("0.000001")), tu.quantize(Decimal("0.01")))
+            if got != REF_TOTALS:
+                print(f"[FAIL] Historical block #{REF_BLOCK} total mismatch: got {got}, expected {REF_TOTALS}")
+                fails += 1
     return fails
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Verify Lighter Ethereum L1 flows and 19-EOA cluster balances.")
+    ap.add_argument("--block", type=int, default=None, help="Historical block number for archive-node balance verification (e.g. 26584399)")
+    args = ap.parse_args()
     flows = [r for r in load_csv("data/flows.csv") if r["chain"].lower() == "ethereum"]
-    fails = verify_transactions(flows) + check_cluster_balances()
+    fails = verify_transactions(flows) + check_cluster_balances(target_block=args.block)
     sys.exit(1 if fails else 0)

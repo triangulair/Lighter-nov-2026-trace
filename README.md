@@ -40,10 +40,18 @@ Run the read-only verifier with Python 3 (zero third-party packages required):
 python3 verify_flows.py
 ```
 
-By default, the script queries `https://ethereum-rpc.publicnode.com` (override with `ETH_RPC_URL`). Verified output at block `#26584399` (`2026-12-08`):
+By default, the script queries `https://ethereum-rpc.publicnode.com` (override with `ETH_RPC_URL`), re-verifies all 87 immutable Ethereum transaction receipts/logs/calldata (`87 distinct tx hashes`, including CoW Swap `sellToken`/`buyToken` checks), and fetches a single-block live head snapshot of the 19 attacker EOAs (free public RPC nodes prune historical state and reject archive calls with `HTTP 403`).
+
+To reproduce and assert the historical reference snapshot at block `#26584399` (`2026-12-08`) against an archive-capable RPC node:
+
+```bash
+ETH_RPC_URL=<archive_rpc_url> python3 verify_flows.py --block 26584399
+```
+
+Reference output at block `#26584399`:
 
 ```text
-Verified transactions: 87/87 OK (0 failed) | CoW ETH/WETH (Trade logs): 5764.470028 ETH
+Verified transactions: 87/87 OK (87 distinct tx hashes, 0 failed) | CoW ETH/WETH (Trade logs): 5764.470028 ETH
 Attacker cluster total: 60.124047 ETH | 0.000000 WETH | 0.00 USDC
 ```
 
