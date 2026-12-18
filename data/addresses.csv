@@ -16,7 +16,7 @@ ethereum,0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b,CONTRACT,privacy_mixer,Torna
 ethereum,0xb92fe925DC43a0ECdE6c8b1a2709c170Ec4fFf4f,CONTRACT,bridge_router,RelayRouterV3 (pre-exploit routing of 10200 USDC into ZkLighter Proxy),reference_only
 ethereum,0xCcC88a9d1B4ED6b0EABA998850414b24f1c315bE,CONTRACT,bridge_router,RelayApprovalProxyV3 (transferAndMulticall entrypoint for 10200 USDC into RelayRouterV3),reference_only
 ethereum,0xb3fffca23d4444eE73349825ACD84f7b5020e387,EOA,attacker_primary,Primary attacker wallet (10.39M USDC exit),import_breadcrumbs
-ethereum,0xAe06669dfd3e932476F00ea49fCE82E5E63f83Bf,EOA,third_party_gas_service,Shared automated gas dispenser (13296 txs; funded 14 wallets + 0xD355 -> 0x1132cd; excluded from attacker balances),import_label_protocol
+ethereum,0xAe06669dfd3e932476F00ea49fCE82E5E63f83Bf,EOA,third_party_gas_service,Shared automated gas dispenser (13296 txs; funded 14 attacker wallets; excluded from attacker balances),import_label_protocol
 ethereum,0x63d09D9bD23C3Ed507771DB8Bdd65bF557fe968C,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #01 -> Arbitrum/Hyperliquid (551.81 XMR1 held),import_breadcrumbs
 ethereum,0x5C239E7607975be5Cf44EC71d2cF1c66d878F746,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #02 -> Arbitrum/Hyperliquid (558.89 XMR1 held),import_breadcrumbs
 ethereum,0x8b3A5786d4503fAEFfa78e30C31A57bFDA93B121,EOA,attacker_lifi_batch,Secondary 160 ETH wallet #03 -> Arbitrum/Hyperliquid (555.06 XMR1 held),import_breadcrumbs
@@ -41,6 +41,6 @@ ethereum,0xf577a1669EafCA8C4de5226d7e28C1A41F7d4D57,EOA,protocol_thorchain_vault
 ethereum,0x7D715394d03c70675bc9309ca2D877479E6AE156,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
 ethereum,0x6b190A34Ca599a28402Dd64374679Ced13810a3E,EOA,protocol_thorchain_vault,"THORChain Asgard vault (infra, not attacker)",import_label_protocol
 ethereum,0xFD03AbCAdaF3F930fA4E37Eb2f6ea3A44a41b7F0,EOA,pre_exploit_usdc_source,Sent 10525.840384 USDC to 0xb3fff at 08:45:47Z (pre-exploit),reference_only
-ethereum,0x1132cd0821E1A27b9B84DBef585b8F2C05CCf62e,EOA,external_counterparty_50eth,"Received 50 ETH from #17, swept to 0xa4B009, refunded 50 ETH via 0x50Bf93 after 8h09",import_label_protocol
+ethereum,0x1132cd0821E1A27b9B84DBef585b8F2C05CCf62e,EOA,external_counterparty_50eth,"Received 50 ETH from #17, refunded 50 ETH via 0x50Bf93 after 8h09",import_label_protocol
 ethereum,0x50Bf934781F63028C5C8ef49C4aFFe19a86D99b6,EOA,third_party_hot_wallet,High-volume third-party hot wallet (106412 txs) returning 50 ETH to 0x1132cd,reference_only
 arbitrum,0x2Df1c51E09aECF9cacB7bc98cB1742757f163dF7,CONTRACT,hyperliquid_bridge2,Hyperliquid Bridge2 deposit recipient on Arbitrum One (3463084.19 USDC across 12 wallets),reference_only

@@ -1,6 +1,7 @@
 -- Query 3: Live ETH and USDC balance monitor for the 19 attacker EOAs
 -- Tables: ethereum.traces, ethereum.transactions, erc20_ethereum.evt_Transfer
 -- Uses exact integer DECIMAL(38, 0) arithmetic and tx_success = true on internal traces
+-- WETH omitted here because 100% of WETH was unwrapped to native ETH (0.000000 WETH verified by verify_flows.py)
 
 WITH cluster_wallets (addr, wallet_role) AS (
     VALUES

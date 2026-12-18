@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
 """Read-only Ethereum RPC verifier for data/flows.csv, calldata, timestamps, and balances."""
 
-import argparse, csv, datetime, json, os, re, sys, time, urllib.error, urllib.request
+import argparse
+import csv
+import datetime
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
 from decimal import Decimal
 
 RPC_URL = os.environ.get("ETH_RPC_URL", "https://ethereum-rpc.publicnode.com")
@@ -14,6 +23,7 @@ COW_SETTLEMENT = "0x9008d19f58aabd9ed0d60971565aa8510560ab41"
 REF_BLOCK = 26584399
 REF_TOTALS = (Decimal("60.124047"), Decimal("0.000000"), Decimal("0.00"))
 THOR_MAYA = {"0xd37bbe5744d730a1d98d8dc97c42f0ca46ad7146", "0xe3985e6b61b814f7cdb188766562ba71b446b46d"}
+THOR_ASSET_ALIASES = {"BSC.BNB": {"BSC.BNB", "s"}, "BTC.BTC": {"BTC.BTC", "b"}, "SOL.SOL": {"SOL.SOL", "o"}}
 LIFI_LAYERSWAP_SIG = "0xee9e98e0"
 DEPOSIT_WITH_EXPIRY_SIG = "0x44bc937b"
 ARBITRUM_CHAIN_ID = 42161
@@ -66,7 +76,10 @@ def rpc_batch(calls: list[dict], chunk: int = 25) -> dict:
                         retry.append(call)
                         continue
                     raise RuntimeError(f"RPC error {call['id']}: {item['error']}")
-                (retry.append(call) if item.get("result") is None else results.__setitem__(call["id"], item["result"]))
+                if item.get("result") is None:
+                    retry.append(call)
+                else:
+                    results[call["id"]] = item["result"]
         pending = retry
     return results
 
@@ -135,9 +148,10 @@ def check_calldata(row: dict, inp: str) -> bool:
         if memo_off + 32 + memo_len > len(body):
             return False
         memo = body[memo_off + 32 : memo_off + 32 + memo_len].decode("utf-8", errors="replace")
-        m = re.search(r"->\s+\S+\s+([A-Za-z0-9]+)\)", row["protocol_or_role"])
+        m = re.search(r"->\s+(\S+)\s+([A-Za-z0-9]+)\)", row["protocol_or_role"])
         parts = memo.split(":")
-        return bool(m) and len(parts) >= 3 and parts[2] == m.group(1)
+        allowed_assets = THOR_ASSET_ALIASES.get(m.group(1), {m.group(1)}) if m else set()
+        return bool(m) and len(parts) >= 3 and parts[1] in allowed_assets and parts[2] == m.group(2)
     return True
 
 

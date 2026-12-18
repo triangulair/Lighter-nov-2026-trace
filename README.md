@@ -1,18 +1,67 @@
 # Lighter Perps Incident (November 16, 2026): On-Chain Reconciliation
 
-Reproducible on-chain trace of the `10,393,056.789298 USDC` outflow from Lighter's Ethereum settlement contract (`ZkLighter Proxy`) on November 16, 2026 at `10:11:47 UTC`. Every Ethereum transaction in `data/flows.csv` (receipt status `0x1`, block timestamp, USDC/WETH/ETH transfers, CoW Swap `Trade` events, and cross-chain destination calldata) along with pinned-block ETH, WETH, and USDC balances for the attacker cluster can be re-verified in read-only mode against a public RPC with zero external dependencies.
+*Reference cutoff: Ethereum block `#26584399` (`2026-12-08 UTC`) · THORChain / MAYAChain Midgard outbound links verified `2026-12-18 UTC` · Author: `tokenoverflow` (`jeremy@tokenoverflow.xyz`)*
+
+## Executive Forensic Summary
+
+On November 16, 2026 at `10:11:47 UTC`, `10,393,056.789298 USDC` exited Lighter's Ethereum settlement contract (`ZkLighter Proxy`, `0x3B4D794a66304F130a4Db8F2551B0070dfCf5ca7`) to EOA `0xb3fffca23d4444eE73349825ACD84f7b5020e387`. Within 35 minutes, `10,383,182.629682 USDC` were converted to **`5,764.470028 ETH`** across six CoW Protocol batch settlements, then dispersed across 18 secondary EOAs and routed off Ethereum L1 via LI.FI (`LayerSwap`), THORChain, MAYAChain, and OFAC-sanctioned Tornado Cash.
+
+- **Cluster inclusion rule (19 EOAs)**: deterministic one-hop funding from `0xb3fff...e387` (`160 ETH`, `120 ETH`, `50.01 ETH`, or `10 ETH` splits) plus same-actor operational behavior (coordinated `LayerSwap` bridging, return sweeps to `0xb3fff...e387`, or direct Asgard/Tornado routing). Shared third-party infrastructure (`0xAe06669...` gas dispenser with `13,296` txs; `0x50Bf93...` hot wallet with `106,412` txs) is explicitly excluded.
+- **Seizable / dormant exposure at cutoff**: **`6,700.3964 XMR1` + `1,839.22 USDC`** (~`3.46M USDC` cost basis, `0` sales, `0` withdrawals) remain parked across 12 Hyperliquid spot accounts, and **`60.124047 ETH`** remain on Ethereum L1 (`50.009969 ETH` on wallet `#17` and `9.996752 ETH` on `#18`).
+- **OFAC sanctions exposure**: **`10.000000 ETH`** deposited from wallet `#15` (`0x1CDe1A...`) into **Tornado.Cash: Router** (`0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b`, OFAC SDN-designated mixer).
+- **Primary subpoena / VASP attribution pivots**: (1) origin of the `10,525.840384 USDC` pre-exploit funding from `0xFD03AbCAdaF3F930fA4E37Eb2f6ea3A44a41b7F0`; (2) VASP attribution behind third-party hot wallet `0x50Bf934781F63028C5C8ef49C4aFFe19a86D99b6` (`106,412` txs) that refunded `50 ETH` to wallet `#17` via `0x1132cd0821E1A27b9B84DBef585b8F2C05CCf62e` after 8h09; (3) `LayerSwap` / LI.FI order metadata for the 12 Arbitrum bridge lots (`1,920 ETH`); and (4) Hyperliquid spot account logs for the 12 `XMR1` buyer addresses.
+
+```mermaid
+flowchart LR
+    L["ZkLighter Proxy<br/>10,393,056.79 USDC"] --> P["0xb3fff...e387<br/>+325.84 USDC commingled"]
+    P -->|"6 CoW Swaps (1,801.24 avg)"| E["5,764.47 ETH<br/>(+0.014 ETH gas dispenser)"]
+    E -->|"12x 160 ETH via LI.FI"| HL["Arbitrum -> Hyperliquid<br/>3,463,084 USDC -> 6,700.40 XMR1 HELD"]
+    E -->|"3,655.88 ETH net (Midgard linked)"| TC["THORChain (20 Router + 6 Asgard)<br/>8,144.76 BNB · 9,952.19 SOL · 13.86 BTC · 249.5k TRX"]
+    E -->|"118.40 ETH net (Midgard linked)"| MC["MAYAChain<br/>3.31 BTC -> bc1qvh9z..."]
+    E -->|"10.00 ETH"| TORN["Tornado.Cash: Router<br/>(OFAC SDN sanctioned)"]
+    E -->|"60.12 ETH"| HELD["19 Attacker EOAs<br/>(50.01 + 10.00 ETH held on L1)"]
+```
+
+## Sources and Uses Reconciliation
+
+### USDC Ledger (`0xb3fff...e387`, exact reconciliation)
+
+| Side | Component | Amount (USDC) |
+|---|---|---:|
+| **Inflow** | Pre-exploit funding from `0xFD03Ab...` (`08:45:47Z`) | `10,525.840384` |
+| **Inflow** | `ZkLighter Proxy` withdrawal (`10:11:47Z`, block `26426910`) | `10,393,056.789298` |
+| **Total In** | | **`10,403,582.629682`** |
+| **Outflow** | Pre-exploit deposit via `RelayRouterV3` (`09:35:11Z`) | `10,200.000000` |
+| **Outflow** | Six CoW Protocol settlements (`10:13:23Z` to `10:46:23Z`) | `10,383,182.629682` |
+| **Outflow** | Deposit back into `ZkLighter Proxy` (`10:21:35Z`) | `10,200.000000` |
+| **Total Out** | **Residual: `0.000000 USDC`** | **`10,403,582.629682`** |
+
+### ETH Ledger (19-EOA Cluster, net of Midgard-verified internal refunds)
+
+| Side | Component | Amount (ETH) | Linked Downstream Outbound |
+|---|---|---:|---|
+| **Inflow** | Six CoW Protocol swaps (`1,801.24 USDC/ETH` avg.) | `5,764.470028` | Includes `1,109.432165 WETH` unwrapped via `WETH9` |
+| **Inflow** | Third-party gas dispenser (`0xAe06...`, `14 x 0.001`) | `0.014000` | Shared service (`13,296` txs), excluded from cluster |
+| **Total In** | | **`5,764.484028`** | |
+| **Exit** | LI.FI (`LayerSwap`) to Arbitrum (`12 x 160 ETH`) | `1,920.000000` | `3,463,084.19 USDC` -> `6,700.3964 XMR1` + `1,839.22 USDC` held |
+| **Exit** | THORChain Router (`3,139.287000` gross - `121.945349` refunds) | `3,017.341651` | `8,144.7600 BNB` (18 BSC), `3,588.8282 SOL` (1 SOL), `4.5137 BTC` (1 BTC) |
+| **Exit** | THORChain Asgard direct (`994.901221` gross - `356.359474` refunds) | `638.541746` | `6,363.3621 SOL` (2 SOL), `9.3490 BTC` (3 BTC), `249,522.79 TRX` (1 TRON) |
+| **Exit** | MAYAChain Router (`299.000000` gross - `180.598944` refund) | `118.401056` | `3.30595037 BTC` to `bc1qvh9z...` (+`0.44225743 BTC` from Asgard = `3.74820780 BTC`) |
+| **Exit** | `Tornado.Cash: Router` (OFAC SDN sanctioned) | `10.000000` | Deterministic linkage broken via zk-SNARKs |
+| **Held** | 19 attacker EOAs (block `#26584399`, `2026-12-08`) | `60.124047` | `50.009969 ETH` (`#17`), `9.996752 ETH` (`#18`), dust on 17 EOAs |
+| **Total Out + Held** | **Residual: `0.075527 ETH` (`0.0013%`, L1 gas + dust)** | **`5,764.408501`** | `0.000000 WETH` and `0.00 USDC` across cluster |
 
 ## Scope and Evidence Boundary
 
-| Area | Verification Level | Verified Facts |
+| Area | Verification Source | Key Verified Facts |
 |---|---|---|
-| Pre-exploit funding and L1 withdrawal | Proven on Ethereum RPC | Prior to the withdrawal, `0xb3fffca23d4444eE73349825ACD84f7b5020e387` received `10,525.840384 USDC` (`08:45:47Z`) and routed `10,200 USDC` into `ZkLighter Proxy` via `RelayApprovalProxyV3` (`0xCcC88a9d1B4ED6b0EABA998850414b24f1c315bE`) and `RelayRouterV3` (`0xb92fe925DC43a0ECdE6c8b1a2709c170Ec4fFf4f`) at `09:35:11Z`, leaving `325.840384 USDC`. At `10:11:47Z` (block `26426910`), `10,393,056.789298 USDC` exited `0x3B4D794a66304F130a4Db8F2551B0070dfCf5ca7` (`0x5b6f27ded0e9a66ef6fa107083e28db9914e46d7635cc5112d760b9cb2f958c9`). |
-| USDC to ETH conversion | Proven on Ethereum RPC | Six CoW Protocol settlements (`GPv2Settlement`, `10:13:23Z` to `10:46:23Z`) converted `10,383,182.629682 USDC` into `5,764.470028229757177227 ETH` (weighted average `1,801.24 USDC/ETH`, including `1,109.432165 WETH` unwrapped via `WETH9`), followed by a `10,200 USDC` deposit back into `ZkLighter Proxy` at `10:21:35Z`. The USDC ledger reconciles exactly (`10,403,582.629682` in vs. `10,403,582.629682` out, zero residual). |
-| Guardian Mode and Security Council | Proven on Ethereum RPC | `emergencyPauseSystem` (`tier=1`, 24h) fired at `11:52:47Z` (`0x5af1811ed8bd0f01a05430e8c0d189d06e0606b4b6a3a7fc6ee5efe4ea93008c`), followed by `pauseSystem` (`tier=0`, 8h) at `13:34:59Z` (`0x8992ce1f71e36e9a9ea75eaad3e2c58345619e025d506cb5335101a4f622925a`). At `17:50:59Z`, the Security Council `SafeProxy` (`0x97A90Ec950B6BCd9B190b566525B2Bb92A2C03a2`) finalized upgrade `versionId=81` and lifted both pauses (`0x68d0fc6274acbbacdac97074e05dd7cde056dcfb798a96fe93768d38b738b290`). |
-| LI.FI to Arbitrum to Hyperliquid | Proven on Ethereum RPC, Arbitrum RPC, and Hyperliquid API | Twelve `160 ETH` lots (`1,920 ETH` total) bridged via `LiFiDiamond` (`startBridgeTokensViaLayerSwap`) to Arbitrum (`42161`), with `0.001 ETH` gas supplied per wallet by third-party gas dispenser `0xAe06669dfd3e932476F00ea49fCE82E5E63f83Bf` (`13,296` txs, excluded from attacker balances). On Arbitrum, all 12 wallets transferred `3,463,084.19 USDC` to `Hyperliquid Bridge2` (`0x2Df1c51E09aECF9cacB7bc98cB1742757f163dF7`) and bought `6,705.09 XMR1` (`@260`, `XMR1/USDC`). As of `2026-12-08`, **`6,700.3964 XMR1` and `1,839.22 USDC`** remain untouched across those 12 spot accounts (`0` sales, `0` withdrawals). |
-| THORChain, MAYAChain, and Tornado Cash | Proven on Ethereum RPC + downstream chain activity | `10 ETH` entered `TornadoRouter` (`0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b`). `299 ETH` gross went to `MAYAChain_Router` (`180.598944 ETH` refunded internally, leaving `118.401056 ETH` net into `bc1qvh9zxaxtvn6yu3h9c79v59ga4wrrstq8y38r79`, where `3.74820780 BTC` were received and spent). `4,134.188221 ETH` gross moved into `THORChain_Router` (`3,139.287 ETH`, 18 `BSC.BNB` memos, 1 `BTC.BTC`, 1 `SOL.SOL`) and six direct transfers to Asgard vaults (`994.901221 ETH`). Thirteen internal router refunds (`658.903767 ETH`, including `0.612265 ETH` to wallet `#15`) are logged in `data/internal_refunds.csv`. |
-| Ethereum cluster balances | Proven on Ethereum RPC (block `#26584399`) | `60.124047 ETH`, `0.000000 WETH`, and `0.00 USDC` across the 19 attacker EOAs, led by `50.009969 ETH` on `0x859ab9aaD3Cc471dBD4b01793D1D5Df4dD7a5a55` (following a `50 ETH` round-trip through external counterparty `0x1132cd0821E1A27b9B84DBef585b8F2C05CCf62e` and third-party hot wallet `0x50Bf934781F63028C5C8ef49C4aFFe19a86D99b6` with `106,412` txs) and `9.996752 ETH` on `0x79fbfcB5fdf6E08fF93B199b4a72b930E9f65555`. |
-| L2 root cause and ~5M USDC recovery | `[UNVERIFIED ON-CHAIN]` | According to Lighter's post-mortem, unofficial signing code reused cryptographic nonces, exposing API keys used to drain funds through a zero-fee public pool. Roughly `5M USDC` out of `~15.5M USDC` reported were frozen and returned on L2 during Guardian Mode; no second L1 withdrawal settled to `0xb3fffca23d4444eE73349825ACD84f7b5020e387`. |
+| Pre-exploit funding & L1 withdrawal | Ethereum RPC (`verify_flows.py`) | `0xb3fff...e387` received `10,525.840384 USDC` from `0xFD03Ab...`, routed `10,200 USDC` to `ZkLighter Proxy` via `RelayApprovalProxyV3` / `RelayRouterV3`, leaving `325.840384 USDC` commingled. At `10:11:47Z`, `10,393,056.789298 USDC` exited in `0x5b6f27ded0e9a66ef6fa107083e28db9914e46d7635cc5112d760b9cb2f958c9`. |
+| USDC to ETH conversion | Ethereum RPC (`verify_flows.py`) | Six `GPv2Settlement` (`0x9008D19f58AAbD9eD0D60971565AA8510560ab41`) batches converted `10,383,182.629682 USDC` into `5,764.470028229757177227 ETH` (`Trade` log `sellToken`/`buyToken` verified). |
+| Guardian Mode & Security Council | Ethereum RPC | `emergencyPauseSystem` (`tier=1`, 24h) fired at `11:52:47Z` (`0x5af1811e...`), `pauseSystem` (`tier=0`, 8h) at `13:34:59Z` (`0x8992ce1f...`). At `17:50:59Z`, Security Council `SafeProxy` (`0x97A90Ec9...`) finalized upgrade `versionId=81` and lifted both pauses (`0x68d0fc62...`). |
+| LI.FI -> Arbitrum -> Hyperliquid | Ethereum RPC, Arbitrum RPC, Hyperliquid API | Twelve `160 ETH` lots bridged via `LiFiDiamond` (`startBridgeTokensViaLayerSwap`) to Arbitrum (`42161`), then deposited `3,463,084.19 USDC` into `Hyperliquid Bridge2` (`0x2Df1c51E...`) to buy `6,705.09 XMR1` on **Hyperliquid spot market ID `@260`** (`XMR1/USDC`, VWAP `~516.21 USDC/XMR1`). At cutoff, **`6,700.3964 XMR1` and `1,839.22 USDC`** remain untouched (`0` sales, `0` withdrawals; the `4.6936 XMR1` delta equals the exact `0.07%` Hyperliquid spot taker fee). |
+| THORChain & MAYAChain exits | Ethereum RPC + THORChain/MAYAChain Midgard API | All 27 cross-chain exits (20 `THORChain_Router`, 6 direct Asgard vaults, 1 `MAYAChain_Router`) are linked to their outbound tx hashes and credited amounts in `data/crosschain_exits.csv`: `8,144.7600 BNB` (18 BSC), `9,952.1902 SOL` (3 Solana), `17.1687 BTC` (4 Bitcoin), and `249,522.7927 TRX` (1 TRON). Notice that Asgard tx `0x44a744...` (`0.44225743 BTC`) and MAYAChain tx `0x0cb252...` (`3.30595037 BTC`) converge on the same Bitcoin address `bc1qvh9zxaxtvn6yu3h9c79v59ga4wrrstq8y38r79` (`3.74820780 BTC` total). |
+| Tornado Cash & L1 cluster balances | Ethereum RPC (block `#26584399`) | `10 ETH` sent to OFAC-sanctioned `Tornado.Cash: Router` (`0xd90e2f92...`). `60.124047 ETH` remain across 19 EOAs (`50.009969 ETH` on `#17` after an 8h09 round-trip via `0x1132cd...` and hot wallet `0x50Bf93...`; `9.996752 ETH` on `#18`). |
+| L2 root cause & `~5M USDC` recovery | `[UNVERIFIED ON-CHAIN]` | Lighter's post-mortem states that unofficial signing code reused cryptographic nonces, exposing API keys used to drain funds through a zero-fee public pool. Roughly `5M USDC` out of `~15.5M USDC` reported were frozen and returned on L2 during Guardian Mode; no second L1 withdrawal settled to `0xb3fff...e387`. |
 
 ## Repository Layout
 
@@ -23,8 +72,8 @@ Reproducible on-chain trace of the `10,393,056.789298 USDC` outflow from Lighter
 │   ├── internal_refunds.csv    # 13 internal THORChain / MAYAChain refunds (658.903767 ETH)
 │   ├── addresses.csv           # 45 labeled EIP-55 addresses (single source + Breadcrumbs)
 │   ├── poisoning_samples.csv   # 9 address-poisoning samples (spoofed ERC-20 and 0-ETH)
-│   └── crosschain_exits.csv    # 12 verified Arbitrum/Hyperliquid deposits + 21 active downstream addresses
-├── sql/
+│   └── crosschain_exits.csv    # 12 Arbitrum/Hyperliquid deposits + 27 Midgard-linked outbound exits (BSC, BTC, SOL, TRON)
+├── sql/                        # DuneSQL (Trino) queries
 │   ├── 01_withdrawal_and_cow_swaps.sql
 │   ├── 02_eth_splits_and_bridge_exits.sql
 │   └── 03_cluster_live_balances.sql
@@ -40,13 +89,15 @@ Run the read-only verifier with Python 3 (zero third-party packages required):
 python3 verify_flows.py
 ```
 
-By default, the script queries `https://ethereum-rpc.publicnode.com` (override with `ETH_RPC_URL`), re-verifies all 87 immutable Ethereum transaction receipts/logs/calldata (`87 distinct tx hashes`, including CoW Swap `sellToken`/`buyToken` checks), and fetches a single-block live head snapshot of the 19 attacker EOAs (free public RPC nodes prune historical state and reject archive calls with `HTTP 403`).
+By default, the script queries `https://ethereum-rpc.publicnode.com` (override with `ETH_RPC_URL`), re-verifies all 87 immutable Ethereum L1 transactions (`87 distinct tx hashes`, including CoW Swap `sellToken`/`buyToken` logs and LI.FI / THORChain / MAYAChain calldata asset codes and destinations), and fetches a **live head snapshot** of the 19 attacker EOAs.
 
-To reproduce and assert the historical reference snapshot at block `#26584399` (`2026-12-08`) against an archive-capable RPC node:
+- **Historical block `#26584399` (`2026-12-08`)**: free public RPCs prune historical state; pass an **archive-capable RPC** to reproduce and assert the exact cutoff balances:
 
 ```bash
 ETH_RPC_URL=<archive_rpc_url> python3 verify_flows.py --block 26584399
 ```
+
+- **Internal router refunds (`data/internal_refunds.csv`, `658.903767 ETH`)**: internal EVM calls require trace-level RPC (`debug_traceTransaction` / `trace_block`), disabled on free public nodes; those 13 internal refunds are verified via **DuneSQL** (`sql/02_eth_splits_and_bridge_exits.sql`) and cross-checked against Midgard refund actions.
 
 Reference output at block `#26584399`:
 
@@ -55,22 +106,21 @@ Verified transactions: 87/87 OK (87 distinct tx hashes, 0 failed) | CoW ETH/WETH
 Attacker cluster total: 60.124047 ETH | 0.000000 WETH | 0.00 USDC
 ```
 
-## Filtering Address Poisoning in Breadcrumbs
+## Filtering Address Poisoning (SQL/CSV Preprocessing + Breadcrumbs)
 
-The cluster attracted `60` inbound zero-value or dust ETH transactions on `0xb3fffca23d4444eE73349825ACD84f7b5020e387`, `21` on `0x859ab9aaD3Cc471dBD4b01793D1D5Df4dD7a5a55`, and `123` spoofed ERC-20 logs mimicking ETH (`ETH`, Unicode homoglyphs, and `NIZA`). Three cumulative filters keep Breadcrumbs graphs clean:
+The cluster attracted `60` inbound zero-value or dust ETH transfers on `0xb3fff...e387`, `21` on `0x859ab...a55`, and `123` spoofed ERC-20 logs mimicking ETH (`ETH`, Unicode homoglyphs, and `NIZA`). Three cumulative rules keep graphs clean:
 
-1. Whitelist only native ETH, canonical USDC (`0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`), and WETH9 (`0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2`).
-2. Hide inbound native transfers `<= 0.0005 ETH` to drop dust while preserving the `0.001 ETH` gas top-ups from `0xAe06669dfd3e932476F00ea49fCE82E5E63f83Bf`.
-3. Require outbound ERC-20 transfers to originate from either the wallet itself or a `CoW GPv2Settlement` (`0x9008D19f58AAbD9eD0D60971565AA8510560ab41`) solver batch.
+1. **Breadcrumbs asset whitelist**: keep only native ETH, canonical USDC (`0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`), and WETH9 (`0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2`).
+2. **Breadcrumbs dust filter**: hide inbound native transfers `<= 0.0005 ETH` to drop zero-value lookalikes while preserving the `0.001 ETH` gas top-ups from `0xAe06669...`.
+3. **SQL/CSV initiator check (`tx.from` vs `Transfer.from`)**: require outbound ERC-20 transfers to be initiated (`tx.from`) by the wallet itself or a `CoW GPv2Settlement` (`0x9008D19f...`) solver batch, filtering out spoofed zero-value `transferFrom` poisoning calls where `Transfer.from` impersonates the victim.
 
-## Known Blind Spots
+## Remaining Blind Spots
 
 - Lighter's internal L2 state (zero-fee public pool mechanics, reused-nonce API signatures, and the exact `~5M USDC` recovered) remains `[UNVERIFIED ON-CHAIN]` from Ethereum L1.
-- The six direct transfers to THORChain Asgard vaults (`994.901221 ETH` gross, at least `336.61 ETH` net after refunds) carry no human-readable memo on Ethereum L1; their downstream destinations require THORNode or Midgard correlation.
-- For the 21 BSC, Bitcoin, and Solana rows in `data/crosschain_exits.csv`, each destination address is proven inside Ethereum L1 calldata and shows live downstream activity, but outbound THORChain/MAYAChain transaction hashes and credited amounts are not yet linked.
-- The `10 ETH` deposit into `TornadoRouter` breaks deterministic on-chain linkage via zk-SNARKs.
+- The `10 ETH` deposit into OFAC-sanctioned `Tornado.Cash: Router` breaks deterministic on-chain linkage via zk-SNARKs.
+- Downstream hops beyond the first credited addresses on BSC (`8,144.76 BNB`), Solana (`9,952.19 SOL`), Bitcoin (`17.17 BTC`), and TRON (`249,522.79 TRX`) are out of scope of this L1/bridge reconciliation snapshot.
 - The `ZkLighter` implementation deployed in upgrade `versionId=81` (`0x9b4A5f3cf3bc80494fB02Dd2EB5F20F86b27eC4f`) is unverified on both Blockscout and Sourcify.
 
 ## License
 
-MIT ([LICENSE](LICENSE)). AI tooling assisted in structuring the verification script and SQL queries; every address, transaction, calldata memo, and balance was verified directly against public RPC endpoints.
+MIT ([LICENSE](LICENSE)).
